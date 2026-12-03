@@ -1,7 +1,7 @@
 // ---- Connection ----
 // Must be the URL of the CURRENT deployment (Deploy > Manage deployments > New version)
-const API_URL = 'https://script.google.com/macros/s/AKfycbzlzbiuTATPOKUXBTQubIVFvLIgiHbWeUeZXTaUEgXV8NgiZb1JxZKf0HACJ4--dHHomA/exec';
-const WEB_VERSION = '2026-11-27.1';   // shown in the browser console for support
+const API_URL = 'https://script.google.com/macros/s/AKfycbwInQs6XRLcIXR5P9MGYzowPBcCwVnGMK2ZC-bPjZovLvUbBdUp4GkcsemVapwI4fA06Q/exec';
+const WEB_VERSION = '2026-12-03.1';   // shown in the browser console for support
 const TZ = 'Asia/Manila';
 const REFRESH_MS = 5 * 60 * 1000;   // reload the numbers every 5 minutes
 const FETCH_MS = 30 * 1000;         // give up on a stalled request instead of waiting forever
