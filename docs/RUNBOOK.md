@@ -12,7 +12,7 @@ For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 2. Front-end deploy (Vercel)
 
-1. Commit and push to `main` (`klasikfades/LCKDIN-HUB`).
+1. Commit and push to `main` (`jp-tagapan/LCKDIN-HUB`), or merge a pull request.
 2. Vercel builds the `HTML` folder; wait for **Ready** in the Vercel dashboard.
 3. Open https://lckdin-hub.vercel.app/ with **Ctrl+F5**.
 4. Check the console line shows the new `WEB_VERSION`.
@@ -22,18 +22,19 @@ returning visitors will keep the old file for a year.
 
 ## 3. Backend deploy (Apps Script)
 
-From `backend/`:
+Signed in as the sheet owner:
 
-```bash
-clasp push -f                          # upload code
-clasp deploy -i <DEPLOYMENT_ID> -d "v108 …"   # promote to the live URL
-```
+1. Sheet → **Extensions → Apps Script**. Paste the changed files from `backend/` and save.
+2. Bump `APP_VERSION` in `Config.gs`.
+3. **Deploy → Manage deployments → pencil → Version: New version → Deploy.**
+
+Full steps are in `backend/README.md`.
 
 Promoting changes the live booking system for real customers. Do it only with the owner's
 explicit OK, and only outside peak hours.
 
 The `<DEPLOYMENT_ID>` is the `AKfycb...` part of `API_URL` in `HTML/app.js` and
-`HTML/staff.js`. After deploying, `?action=config` must return `"version":"v108"` (or the
+`HTML/staff.js`. After deploying, `?action=config` must return `"version":"v112"` (or the
 version you just set). If it still says `unknown`, the deployment did not promote.
 
 ## 4. Post-deploy check (2 minutes)
@@ -84,7 +85,7 @@ Visit Log. Take a sheet copy (**File → Make a copy**) before any bulk repair.
 |---|---|---|
 | Admin PIN | Script Properties `ADMIN_PIN` | Run `setAdminPin` (resets to `0000`), then set a real value |
 | Staff PINs | Settings column H (plain text) | Edit the cell; takes effect on next check |
-| clasp login token | `~/.clasprc.json` on the owner's PC | `clasp login` again |
+| clasp login token (only if clasp is used) | `~/.clasprc.json` on the owner's PC | `clasp login` again |
 | NFC card links | Tags / Passes tabs | Delete the row to revoke a card |
 
 Never commit `.clasprc.json`, and never paste a PIN into `HTML/` — that folder is public.
