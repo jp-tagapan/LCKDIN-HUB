@@ -80,7 +80,20 @@ Script, **docs** is what saves time later. When something is confusing, read
 | Staff PINs | Settings tab, column H | Plain text, keep leading zeros. Default `0000`. |
 | Staff names | Settings tab, column B (rows 2 to 26) | Up to 25 staff. |
 | Rooms, rates, limits | Settings tab, columns D to G | Pass prices are in column E. |
+| Room prices, 1 to 24 hours | Settings tab, columns I to AF (`1 HR` to `24 HRS`), one row per room | Blue cells (1 to 10 hrs) are typed. 11 to 24 hrs = previous hour + Step/hr. Type over any hour to override it. |
+| Step/hr | Settings tab, column AG | Added per hour after 10 hrs in the sheet, and per hour after 24 hrs at check-out. |
 | Page titles | `<title>` in `index.html` and `document.title` in `app.js` | Booking: "LCKDIN Bookings". Admin: "LCKDIN Admin". |
+
+### Changing prices
+
+1. Open the Settings tab and edit the room's price in columns I to AF, or its Step/hr in column AG.
+2. That's it. The website and new bills use the new price right away; no deploy is needed.
+   If a change doesn't show within a minute, run `clearConfigCache` in Apps Script.
+3. Visits already saved keep their old total.
+
+The hidden **Rate Card** tab copies these prices for the backend. Don't edit it. If you add a
+new room, add its row in Settings (columns D to G and I to AG), then unhide Rate Card and add a
+column for it with the same formulas as the others.
 
 ---
 
@@ -126,7 +139,7 @@ No data is stored on the web pages. Refreshing a page only reloads what the Apps
 2. The page checks the room's people limit, then shows a billing summary.
 3. The guest continues to the payment step and scans the GCash QR code.
 4. **Save booking** sends the visit to the Apps Script, which adds a row to the day tab for that date with status **Booked**.
-5. The price is the room's hourly rate. Rooms that bill per person multiply the rate by the number of people. Flat-rate rooms do not.
+5. The price is the room's price for the booked hours, from the Settings hour table (1 to 24 hrs). Rooms that bill per person multiply it by the number of people. Flat-rate rooms do not.
 6. With **50% downpayment**, the sheet records half the total as paid now and the rest as the balance.
 
 ### Tap in and out (NFC card)
@@ -157,7 +170,9 @@ Each NFC card has a link with a token, for example `?t=ABC123`. Tapping the card
 | 81 to 140 min | 2 hrs |
 | 141 to 200 min | 3 hrs |
 
-Minimum is 1 hour. The total is billed hours multiplied by the rate.
+Minimum is 1 hour. The total is the room's price for that many billed hours, from the Settings
+hour table (for example, Focus 7 hrs = ₱175, not 7 × ₱35). Past 24 hours, Step/hr is added for
+each extra hour. Bookings multiply the price by the number of people.
 
 ### Staff clock in and out (staff.html)
 
@@ -312,7 +327,7 @@ If something seems wrong, follow the path in order:
 | Cannot edit a day tab column | Columns A to D and F to J are locked for staff by design. Only the owner can edit them. |
 | Cannot edit a closed visit name or status | Closed rows are locked from name to status. Edit only Paid, Downpayment, and Balance. |
 | Status changed by mistake on a closed visit | Use the owner account to unprotect the row, fix it, then run `syncAllDays`. |
-| Settings room or rate change not showing | The app caches settings until the script restarts. Deploy a new version or wait a few minutes. |
+| Settings room or price change not showing | Edits to Settings clear the cache at once (through the `onEdit` trigger). If the trigger is missing, run `clearConfigCache` or wait 5 minutes. |
 | Shift Summary totals wrong for a date | Pick the date in cell B4. Totals count closed visits only. |
 
 ---
@@ -321,10 +336,13 @@ If something seems wrong, follow the path in order:
 
 Split into six files: **Config**, **Api**, **Visits**, **Sheets**, **Staff**, and **Dashboard**.
 The exact same files are stored in `backend/` so they are versioned and recoverable. See
-`backend/README.md` for the push and deploy commands, and `docs/RUNBOOK.md` for the
+`backend/README.md` for how to update and deploy them, and `docs/RUNBOOK.md` for the
 post-deploy check.
 
-Run manually from the editor when needed: `setAdminPin`, `setDefaultStaffPins`, `hideStaffPins`, `buildShiftSummary`, `buildPassSales`, `backfillPersonnel`, `protectAllDayTabs`.
+Two triggers must exist in Apps Script (clock icon), owned by the sheet owner's account:
+`onEdit` (From spreadsheet, On edit) and `syncAllDays` (Time-driven, every 5 minutes).
+
+Run manually from the editor when needed: `clearConfigCache`, `syncAllDays`, `setAdminPin`, `setDefaultStaffPins`, `hideStaffPins`, `buildShiftSummary`, `buildPassSales`, `backfillPersonnel`, `protectAllDayTabs`.
 
 ### Version check
 
@@ -332,7 +350,7 @@ Both the page and the server report a version. Open the site, press F12, and rea
 first console line:
 
 ```text
-LCKDIN web 2026-11-14.2 · server v108
+LCKDIN web 2026-12-03.2 · server v112
 ```
 
 `server unknown` means the live Apps Script is older than the code in `backend/` — deploy
@@ -352,6 +370,8 @@ loads them so browsers fetch the new file.
 
 ## Links
 
-- **Repository:** https://github.com/klasikfades/LCKDIN-HUB
-- **Spreadsheet:** LCKDIN Study Hub (Google Sheets)
-- **Hosting:** Vercel, project `lckdin-hub`
+- **Live site:** https://lckdin-hub.vercel.app/ (staff: `/staff.html`, admin: `/?admin=1`)
+- **Repository:** https://github.com/jp-tagapan/LCKDIN-HUB
+- **Hosting:** Vercel account `jptagapan17-5501`, project `lckdinhub`, domain `lckdin-hub.vercel.app`
+- **Spreadsheet:** LCKDIN Study Hub (Google Sheets), with the Apps Script under Extensions
+- **Backend deployment:** `AKfycbwInQs6…` (the `API_URL` in `HTML/app.js` and `HTML/staff.js`)

@@ -13,18 +13,31 @@ Apps Script editor; this folder is what gets pushed to it.
 | `Dashboard.gs` | `getDashboard` totals and lists |
 | `appsscript.json` | Manifest: V8 runtime, Asia/Manila, web app runs as deployer, access "anyone" |
 
-## Pushing changes
+## Updating the backend
 
-These commands are for the local terminal, with `clasp` logged in as the owner account.
-Run them from this folder.
+Do this signed in as the sheet owner, so the deployment and triggers keep running as them.
 
-```bash
-clasp push -f                 # uploads code to the Apps Script project (not live yet)
-clasp deploy -i <DEPLOYMENT>  # promotes a new version to the live /exec URL
-```
+1. Open the LCKDIN sheet → **Extensions → Apps Script**.
+2. Paste the changed file(s) from this folder into the matching file in the editor and save
+   (Ctrl+S). Triggers use the saved code right away; the website does not yet.
+3. Bump `APP_VERSION` in `Config.gs` (for example `v112` → `v113`).
+4. **Deploy → Manage deployments → pencil on the live deployment → Version: New version → Deploy.**
+   Keep Execute as **Me** and access **Anyone**. This keeps the same `/exec` link, so the
+   website needs no change.
+5. Open the `/exec` link with `?action=config` and check `"version"` shows the new value.
 
-The deployment ID is the long `AKfycb...` string in `API_URL` at the top of
-`HTML/app.js` and `HTML/staff.js`. Promoting to production changes the live site for
-real customers, so it is done only with the owner's explicit go-ahead.
+Never use **New deployment** for an update: it creates a new link, and the website would keep
+using the old one until `API_URL` in `HTML/app.js` and `HTML/staff.js` is changed.
 
-Never commit `.clasprc.json` (it contains the clasp login token).
+The live deployment ID is the `AKfycb...` string in `API_URL` at the top of `HTML/app.js`
+and `HTML/staff.js`. Deploying changes the live site for real customers, so do it outside
+peak hours.
+
+`clasp` (command line) also works if someone logs in with the owner account, but it isn't
+needed. Never commit `.clasprc.json` if you use it.
+
+## Pricing
+
+Room prices come from the Settings tab, columns I to AF (1 to 24 hours) and AG (Step/hr).
+A hidden **Rate Card** tab copies them; `readRateCard` in `Config.gs` reads that tab and
+`roomPrice` uses it. Rooms with no Rate Card column fall back to `tierPrice`.

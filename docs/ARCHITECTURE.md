@@ -75,14 +75,14 @@ Three independent version markers:
 
 | Marker | Where | Meaning |
 |---|---|---|
-| `APP_VERSION` (e.g. `v108`) | `backend/Config.gs`, returned in every reply | Backend build |
+| `APP_VERSION` (e.g. `v112`) | `backend/Config.gs`, returned in every reply | Backend build |
 | `WEB_VERSION` (e.g. `2026-11-14.2`) | `HTML/app.js`, `HTML/staff.js` | Front-end build |
 | `?v=` query on CSS/JS/images | `HTML/*.html` | Cache-bust for that asset |
 
 Both pages log one line to the browser console on load:
 
 ```text
-LCKDIN web 2026-11-14.2 · server v108
+LCKDIN web 2026-12-03.2 · server v112
 ```
 
 If that says `server unknown`, the browser is talking to an old deployment or the wrong
@@ -98,7 +98,7 @@ LCKDIN-HUB/
 │   ├── staff.html staff.css staff.js    staff clock in/out
 │   ├── vercel.json                      headers and caching
 │   └── logo-* gcash-qr-*                optimized images
-├── backend/              Apps Script source (pushed with clasp)
+├── backend/              Apps Script source (copied into the Apps Script editor)
 ├── docs/                 this file and RUNBOOK.md
 ├── assets-src/           original oversized images, not deployed
 └── README.md             day-to-day guide

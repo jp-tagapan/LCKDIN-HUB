@@ -1,5 +1,11 @@
 # Handover to a client
 
+> **Status: completed on Dec 3, 2026.** The system now belongs to the client:
+> GitHub `jp-tagapan/LCKDIN-HUB`, Vercel account `jptagapan17-5501` (project `lckdinhub`,
+> domain `lckdin-hub.vercel.app`), the Google Sheet and its Apps Script, live deployment
+> `AKfycbwInQs6…`, and both triggers. The old deployment was archived. This file is kept as a
+> record and for any future handover.
+
 This guide moves the whole LCKDIN Study Hub from your accounts to your client's accounts
 without breaking bookings, tap cards, staff clock-in, or the dashboard.
 
