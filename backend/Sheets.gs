@@ -985,6 +985,11 @@ function syncPaymentEdit(sh, row, col) {
 // That copy does nothing, so each edit is handled once, by the installable trigger.
 function onEdit(e) {
   if (e && e.authMode === ScriptApp.AuthMode.LIMITED) return;
+  // Price or room edits show on the website at once instead of after the 5-minute cache
+  if (e && e.range) {
+    const tab = e.range.getSheet().getName();
+    if (tab === RATE_TAB || tab === 'Settings') clearConfigCache();
+  }
   onEditCore(e);
   if (e && e.range && isDayTab(e.range.getSheet().getName())) {
     const sh = e.range.getSheet();
