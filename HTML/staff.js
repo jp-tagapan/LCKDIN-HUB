@@ -1,5 +1,5 @@
 // Must be the URL of the CURRENT deployment (Deploy > Manage deployments > New version)
-const API_URL = 'https://script.google.com/macros/s/AKfycbzlzbiuTATPOKUXBTQubIVFvLIgiHbWeUeZXTaUEgXV8NgiZb1JxZKf0HACJ4--dHHomA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwInQs6XRLcIXR5P9MGYzowPBcCwVnGMK2ZC-bPjZovLvUbBdUp4GkcsemVapwI4fA06Q/exec';
 const TZ = 'Asia/Manila';
 const WEB_VERSION = '2026-11-14.2';   // shown in the browser console for support
 const FETCH_MS = 30 * 1000;   // give up on a stalled request instead of waiting forever
