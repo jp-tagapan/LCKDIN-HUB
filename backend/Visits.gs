@@ -156,7 +156,7 @@ function passMinutesLeftToday(tag, token, exceptRow) {
 function priceFor(room, hours, multiplier) {
   const cat = getConfig().categories.find(c => c.name === String(room).trim());
   if (!cat) return 0;
-  return r2(tierPrice(hours, cat.tiers) * multiplier);
+  return r2(roomPrice(hours, cat) * multiplier);
 }
 
 // Saves the room and people multiplier on the row, so the price can be recalculated later

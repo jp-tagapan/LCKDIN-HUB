@@ -4,12 +4,15 @@
 
 const SPREADSHEET_ID = '1A4blo-ANPeep8Ec2qPMK6P1qPBA9ZPZafAP3AJ0fSD4';
 const SITE_URL = 'https://lckdin-hub.vercel.app/';
-const APP_VERSION = 'v111';   // returned with every reply; bump on each deployment
+const APP_VERSION = 'v112';   // returned with every reply; bump on each deployment
 const TZ = 'Asia/Manila';
 const MIN_HOURS = 1;
 const PASS_DAILY_CAP_HOURS = 9;   // single place to change the daily pass limit
 // Rooms billed one flat hourly rate, not multiplied by the number of people
 const FLAT_RATE_ROOMS = [];
+// Tab holding the hour-by-hour price table (Hour 1 to 24, one column per room, Step/hr row)
+const RATE_TAB = 'Rate Card';
+const RATE_MAX_HOURS = 24;
 
 const HEADERS = ['Name', 'Date', 'Purpose', 'Time In', 'Time Out', 'Personnel',
                  'Hours', 'Rate/hr', 'Total', 'Tag ID', 'Status', 'Paid', 'Payment method',
@@ -191,9 +194,65 @@ function getConfig() {
     .filter(r => String(r[0]).indexOf('Default In-charge') === 0 && r[1])
     .map(r => String(r[1]).trim());
 
+  // Hour-by-hour prices from the Rate Card tab. Rooms without a column keep the package prices.
+  const card = readRateCard();
+  categories.forEach(c => {
+    const found = card[rateKey(c.name)];
+    if (!found) return;
+    c.prices = found.prices;
+    c.step = found.step;
+    c.rate = found.prices[0];
+    c.tiers.h1 = found.prices[0];
+  });
+
   const cfg = { categories, passes, personnel, passDailyCap: PASS_DAILY_CAP_HOURS };
   cache.put('config', JSON.stringify(cfg), 300);
   return cfg;
+}
+
+// Room name as used to match Rate Card headers: "LOUNGE (each)" and "The Lounge" both become "lounge"
+function rateKey(name) {
+  return String(name || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/^\s*the\s+/, '').trim();
+}
+
+// Reads the Rate Card tab: row 1 = room names, column A = hour (1 to 24),
+// and a row whose first cell starts with "Step" = price added per hour after the last hour.
+// Returns { roomKey: { prices: [hour1, hour2, ...], step } }.
+function readRateCard() {
+  const sh = ss().getSheetByName(RATE_TAB);
+  if (!sh) return {};
+  const rows = sh.getDataRange().getValues();
+  if (rows.length < 2) return {};
+  const head = rows[0];
+  const stepRow = rows.find(r => /^step/i.test(String(r[0]).trim())) || [];
+  const card = {};
+  for (let col = 1; col < head.length; col++) {
+    const key = rateKey(head[col]);
+    if (!key) continue;
+    const prices = [];
+    for (let h = 1; h <= RATE_MAX_HOURS; h++) {
+      const row = rows.find(r => Number(r[0]) === h);
+      const v = row ? Number(row[col]) : NaN;
+      if (!(v > 0)) break;          // stop at the first blank hour
+      prices.push(r2(v));
+    }
+    if (!prices.length) continue;
+    card[key] = { prices, step: r2(Number(stepRow[col]) || 0) };
+  }
+  return card;
+}
+
+// Price for one person (or one flat room) for the billed hours.
+// Rate Card rooms: the price listed for that hour; past the last hour, add Step/hr per extra hour.
+// Other rooms: the 1/3/6/10-hour packages.
+function roomPrice(hours, cat) {
+  if (!cat || hours <= 0) return 0;
+  const p = cat.prices;
+  if (p && p.length) {
+    if (hours <= p.length) return p[hours - 1];
+    return r2(p[p.length - 1] + (hours - p.length) * (cat.step || 0));
+  }
+  return tierPrice(hours, cat.tiers);
 }
 
 // Run this once after you change rooms, prices, or staff names, so changes show up at once

@@ -1,7 +1,7 @@
 // ---- Connection ----
 // Must be the URL of the CURRENT deployment (Deploy > Manage deployments > New version)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwInQs6XRLcIXR5P9MGYzowPBcCwVnGMK2ZC-bPjZovLvUbBdUp4GkcsemVapwI4fA06Q/exec';
-const WEB_VERSION = '2026-12-03.1';   // shown in the browser console for support
+const WEB_VERSION = '2026-12-03.2';   // shown in the browser console for support
 const TZ = 'Asia/Manila';
 const REFRESH_MS = 5 * 60 * 1000;   // reload the numbers every 5 minutes
 const FETCH_MS = 30 * 1000;         // give up on a stalled request instead of waiting forever
@@ -177,6 +177,18 @@ function tierPriceJs(hours, t) {
   return cost[hours];
 }
 
+// Same rule as the server's roomPrice: the Rate Card price for that hour,
+// plus Step/hr for each hour past the last listed hour. Rooms without a Rate Card use packages.
+function roomPriceJs(hours, c) {
+  if (!c || hours <= 0) return 0;
+  const p = c.prices;
+  if (p && p.length) {
+    if (hours <= p.length) return p[hours - 1];
+    return r2(p[p.length - 1] + (hours - p.length) * (c.step || 0));
+  }
+  return tierPriceJs(hours, c.tiers);
+}
+
 // ---- Page helpers ----
 
 function show(id) {
@@ -238,6 +250,7 @@ function tiersOf(c) {
 
 // ---- Booking flow (root link) ----
 const TIERS = {};     // room name -> { h1, h3, h6, h10 } package prices
+const ROOMS = {};     // room name -> { prices, step, tiers } as sent by the server
 const FLAT = {};      // room name -> true if billed a flat rate (not per person)
 const LIMITS = {};    // room name -> { min, max } people
 let S = {};           // booking in progress
@@ -333,6 +346,7 @@ async function showBooking() {
     console.info('LCKDIN web ' + WEB_VERSION + ' · server ' + (r.version || 'unknown'));
     r.categories.forEach(c => {
       TIERS[c.name] = tiersOf(c);
+      ROOMS[c.name] = { prices: c.prices, step: c.step, tiers: TIERS[c.name] };
       FLAT[c.name] = !!c.flat;
       LIMITS[c.name] = { min: c.minPeople, max: c.maxPeople };
     });
@@ -411,7 +425,7 @@ $('next1').onclick = () => {
   const endMin = isOpen ? startMin : (startMin + hours * 60) % 1440;
   const nextDay = !isOpen && startMin + hours * 60 >= 1440;
 
-  const perPerson = isOpen ? 0 : tierPriceJs(hours, TIERS[category]);
+  const perPerson = isOpen ? 0 : roomPriceJs(hours, ROOMS[category]);
   const total = isOpen ? 0 : r2(perPerson * (FLAT[category] ? 1 : people));   // bookings: price x people
   const down = isOpen ? 0 : (plan === 'Down' ? r2(total / 2) : total);         // amount paid now
   const balance = isOpen ? 0 : r2(total - down);                              // left to pay later
@@ -584,7 +598,7 @@ function billHtml(b, label) {
   const total = b.isPass
     ? `<div class="bill-total"><span>Covered by your pass</span><b>${peso(0)}</b></div>`
     : `<div class="bill-total"><span>${esc(label)}</span><b>${peso(b.total)}</b></div>
-       <p class="bill-note">1 hour covers up to 80 minutes (60 min + 20 min grace). Longer stays use the rate card packages.</p>`;
+       <p class="bill-note">1 hour covers up to 80 minutes (60 min + 20 min grace). Longer stays follow the hourly rate card.</p>`;
 
   return `<div class="bill"><div class="bill-title">Bill summary</div>${rows}${total}</div>`;
 }
